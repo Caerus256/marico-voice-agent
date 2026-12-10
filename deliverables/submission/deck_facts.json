@@ -1,0 +1,101 @@
+{
+  "solution_slides": 5,
+  "scalability_slides": 3,
+  "author": "Konda Bhanu Sai Akhil",
+  "voice_routing": "English Edge; 11 Indian languages IndicF5",
+  "scale": "500,000 attempts/day",
+  "recovery_strategy": {
+    "local_resume_ttl_minutes": 30,
+    "production_proposal": "durable session state across workers, idempotent requests and bounded retries",
+    "pilot_metrics": [
+      "resume success",
+      "repeated call minutes",
+      "order abandonment",
+      "cost per recovered order"
+    ],
+    "savings_quantified": false
+  },
+  "assumptions": {
+    "connect_rate": 0.7,
+    "connected_call_conversion": 0.25,
+    "window_seconds": 28800,
+    "connected_call_seconds": 120,
+    "unanswered_attempt_seconds": 30,
+    "headroom": 1.3,
+    "input_tokens_per_connected_call": 100000,
+    "output_tokens_per_connected_call": 3000,
+    "llm_requests_per_reply": 2.1,
+    "telephony_inr_per_minute": 0.5,
+    "gpu_inr_per_second": 0.02,
+    "gpu_processing_seconds_per_connected_call": 16,
+    "excludes": [
+      "GST",
+      "supervision",
+      "shared infrastructure/storage",
+      "additional transfer charges",
+      "other overheads"
+    ]
+  },
+  "cost_model": {
+    "scope": "automated calling only",
+    "excludes": [
+      "human assistance",
+      "GST",
+      "supervision",
+      "shared infrastructure/storage",
+      "additional transfer charges",
+      "other overheads"
+    ],
+    "connected_calls": 350000,
+    "unanswered_calls": 150000,
+    "window_seconds": 28800,
+    "channels_with_headroom": 2099,
+    "llm_rps_with_headroom": 265.42,
+    "stt_inr": 128625,
+    "llm_inr": 376250,
+    "telephony_inr": 387500,
+    "tts_inr": 112000,
+    "total_inr": 1004375,
+    "confirmed_orders_assumed": 87500,
+    "cost_per_order_inr": 11.4786,
+    "cost_per_attempt_inr": 2.0088
+  },
+  "human_assistance_scenario": {
+    "measured": false,
+    "share_of_connected_calls": 0.1,
+    "minutes_per_handover": 3,
+    "cost_inr_per_productive_minute": 2,
+    "handovers_per_day": 35000,
+    "productive_agent_minutes_per_day": 105000,
+    "eight_hour_agent_equivalents_before_breaks_and_shrinkage": 218.75,
+    "daily_cost_inr": 210000,
+    "cost_per_attempt_inr": 0.42
+  },
+  "calling_plus_human_assistance": {
+    "daily_cost_inr": 1214375,
+    "cost_per_attempt_inr": 2.4288,
+    "cost_per_confirmed_order_inr": 13.8786,
+    "excludes": [
+      "GST",
+      "supervision",
+      "shared infrastructure/storage",
+      "additional transfer charges",
+      "other overheads"
+    ],
+    "fully_loaded": false
+  },
+  "measured_prototype": {
+    "llm_calls_per_turn": 2.1,
+    "api_cost_inr_per_call": [
+      0.63,
+      1.28
+    ],
+    "sample_calls": 2,
+    "excludes": [
+      "telephony",
+      "hosted GPU"
+    ]
+  },
+  "pricing_source": "https://docs.sarvam.ai/api/getting-started/pricing",
+  "production_components_are_proposals": true
+}

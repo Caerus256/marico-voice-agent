@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F766E" />
+  <title>Marico — Sales workspace</title>
+  <script>
+    // Apply the saved theme before the stylesheet paints, including restricted-storage browsers.
+    try { document.documentElement.dataset.theme = localStorage.getItem('marico.theme') === 'light' ? 'light' : 'dark'; }
+    catch (_) { document.documentElement.dataset.theme = 'dark'; }
+  </script>
+  <link rel="stylesheet" href="/static/styles.css?v=13" />
+</head>
+<body data-view="conversation">
+  <a class="skip-link" href="#transcriptBox">Skip to conversation</a>
+
+  <header class="topbar">
+    <div class="brand-copy"><span class="brand-emblem" aria-hidden="true">m<span>·</span></span><div><h1>Marico <span>· General Trade AI</span></h1><p class="brand-subtitle">Sales Workspace</p></div></div>
+    <div class="topbar-controls">
+      <button id="themeToggleBtn" type="button" class="btn btn-theme" aria-label="Switch to light theme" title="Switch to light theme"></button>
+      <label class="control-pill" title="Simulated calling hour for retailer availability">
+        <span class="pill-label">Demo clock</span>
+        <select id="simHourSelect" aria-label="Demo clock for calling-window simulation"><option value="11">11:00 AM (10 AM – 12 PM)</option><option value="13">1:00 PM (12 – 2 PM)</option><option value="16" selected>4:00 PM (3 – 5 PM)</option><option value="18">6:00 PM (5 – 7 PM)</option></select>
+      </label>
+      <input id="datasetFileInput" type="file" accept=".xlsx" hidden />
+      <button type="button" id="uploadDatasetBtn" aria-label="Import .xlsx dataset" class="btn btn-outline" title="Import a Marico .xlsx dataset"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg><span>Import .xlsx</span></button>
+      <button type="button" id="openConfigBtn" aria-label="Settings" class="btn btn-settings" title="Configure models, voice, and API keys"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 4 .7-2h4.6l.7 2 2 .9 2.1-.3 2.3 4-1.4 1.7v2.4l1.4 1.7-2.3 4-2.1-.3-2 .9-.7 2H9.7L9 19l-2-.9-2.1.3-2.3-4L4 12.7v-2.4L2.6 8.6l2.3-4 2.1.3Z"/><circle cx="12" cy="11.5" r="3"/></svg><span>Settings</span></button>
+    </div>
+  </header>
+
+  <div class="mobile-view-switch" role="group" aria-label="Workspace panels">
+    <button id="viewQueueBtn" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h4"/></svg> Retailers</button>
+    <button id="viewConversationBtn" type="button" class="active" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 3.1 5.2 2 2 0 0 1 5.1 3h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L9 11a16 16 0 0 0 4 4l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2Z"/></svg> Conversation</button>
+    <button id="viewOrderBtn" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 2 2 2.5 12h11l3-9H6M9 21h.01M18 21h.01"/></svg> Order</button>
+  </div>
+
+  <main class="workspace">
+    <aside class="pane pane-left" aria-label="Prioritized retailer queue" id="queuePane" tabindex="-1">
+      <div class="queue-heading"><div class="pane-header"><h2 id="queueHeaderTitle">Retailer queue</h2><span id="queueCountBadge" class="count-badge">0</span></div><p class="section-description" id="queueDatasetLabel">Prioritized by replenishment need</p></div>
+      <div class="queue-toolbar">
+        <label class="search-field"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="searchInput" type="search" placeholder="Find a retailer…" aria-label="Search retailers by name, city or ID" /></label>
+        <div class="queue-filter-row"><select id="langFilter" aria-label="Filter retailers by language"><option value="">All languages</option></select><span class="sort-label">Priority first ↓</span></div>
+      </div>
+      <div id="retailerList" class="retailer-list" role="group" aria-label="Retailers"></div>
+      <details class="lab-drawer">
+        <summary class="lab-summary"><span class="lab-summary-title"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"/></svg> Scenario Lab &amp; Testing</span><span class="lab-summary-hint">19 scenarios</span></summary>
+        <div class="lab-body">
+          <div class="lab-row-head"><label class="field-label" for="scenarioSelect">Challenge scenario</label></div>
+          <select id="scenarioSelect"></select><p id="scenarioDesc" class="scenario-desc"></p>
+          <button id="sendScenarioBtn" type="button" class="btn btn-secondary btn-sm btn-full" disabled>Simulate retailer response</button>
+          <div class="divider"></div><label class="field-label" for="mutatorSkuSelect">Distributor stock override</label>
+          <div class="stock-mutator-row"><select id="mutatorSkuSelect" aria-label="Product to override"></select><input id="mutatorQtyInput" type="number" min="0" value="0" aria-label="Available stock units" /><button id="applyStockBtn" type="button" class="btn btn-outline btn-sm">Set</button></div>
+          <div class="override-chips"><label class="chip-toggle"><input id="dncOverrideChk" type="checkbox" /><span>Override do not call</span></label><label class="chip-toggle"><input id="windowOverrideChk" type="checkbox" /><span>Allow outside window</span></label></div>
+          <p class="field-hint">Overrides apply to test calls only when enabled.</p>
+          <div class="lab-test-actions"><button type="button" id="dropCallBtn" class="btn btn-amber-soft btn-sm" disabled>Simulate interrupted call</button><button type="button" id="unclearBtn" class="btn btn-outline btn-sm" disabled>Simulate unclear audio</button></div><div class="lab-reset-actions"><button id="resetOverridesBtn" type="button" class="btn btn-outline btn-sm btn-full">Reset stock overrides</button><button id="resetDemoBtn" type="button" class="btn btn-danger-soft btn-sm btn-full">Reset all demo data</button></div>
+          <p class="field-hint">Resets this dataset’s generated calls, drafts, orders, callbacks and overrides. Keeps workbook history, settings and models. Saves a dated backup.</p>
+        </div>
+      </details>
+    </aside>
+
+    <section class="pane pane-center" aria-label="Live conversation" id="conversationPane" tabindex="-1">
+      <div class="dossier-banner" id="dossierBanner">
+        <div class="dossier-top"><div class="dossier-identity"><p class="eyebrow" id="retailerEyebrow">RETAILER WORKSPACE</p><h2 id="activeRetailerTitle">Select a retailer to begin</h2><p id="activeRetailerMeta" class="meta-line">Choose a retailer to prepare your call.</p></div>
+          <div class="call-actions"><button type="button" id="resumeCallBtn" class="btn btn-amber hidden">Resume call</button><button type="button" id="startCallBtn" class="btn btn-primary" disabled><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 3.1 5.2 2 2 0 0 1 5.1 3h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L9 11a16 16 0 0 0 4 4l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2Z"/></svg> Start call</button><button type="button" id="endCallBtn" class="btn btn-danger-soft" disabled>End call</button></div>
+        </div>
+        <details id="callBrief" class="intel-drawer" open><summary><span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"/></svg> Call brief</span><span class="detail-toggle">View insights</span></summary><div id="preCallIntel" class="intel-grid"><div class="intel-placeholder">Purchase history and stock insights appear here.</div></div></details>
+      </div>
+      <div class="conversation-toolbar">
+        <div class="conversation-heading"><span class="live-dot" aria-hidden="true"></span><h3>Conversation</h3></div>
+        <div class="conversation-controls"><label class="language-control"><span class="sr-only">Conversation language</span><select id="callLanguageSelect" aria-label="Conversation language" disabled></select></label>
+        <details id="callOptions" class="call-options"><summary id="callOptionsToggle">Audio options</summary><div class="call-options-menu"><label class="switch-pill"><input id="autoListenChk" type="checkbox" /><span>Hands-free + voice interruption</span></label><label class="switch-pill"><input id="reviewSpeechChk" type="checkbox" /><span>Review speech before sending</span></label></div></details></div>
+      </div>
+      <div id="providerWarningBanner" class="warning-banner hidden" role="alert"></div>
+      <div id="transcriptBox" class="transcript-box" role="log" aria-label="Call transcript" aria-live="polite" tabindex="0"><div class="empty-state"><div class="empty-visual"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 3.1 5.2 2 2 0 0 1 5.1 3h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L9 11a16 16 0 0 0 4 4l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2Z"/></svg><span class="empty-spark"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"/></svg></span></div><span class="eyebrow">LIVE CONVERSATION</span><h3>Ready to start a call</h3><p>Select a retailer from the queue, review the call brief, then start a conversation.</p><div class="empty-steps"><span>Speak naturally</span><i></i><span>Review together</span><i></i><span>Confirm confidently</span></div></div></div>
+      <div id="turnActionBar" class="turn-action-bar hidden"><button type="button" id="retryTurnBtn" class="btn btn-amber btn-sm hidden">Retry pending response</button></div>
+      <div class="composer-dock"><div class="voice-stage-bar"><div class="voice-status-group"><div id="voiceWave" class="wave-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><span id="voiceStateLabel" class="voice-state-text" role="status">Ready to start a call</span></div><button type="button" id="stopAudioBtn" class="btn-link" disabled title="Stop agent audio and interrupt playback"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg> Stop audio</button></div><div class="composer-bar"><button type="button" id="micBtn" aria-label="Speak retailer response" class="btn btn-mic" disabled title="Speak and interrupt the agent"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg><span>Speak</span></button><input id="textInput" type="text" placeholder="Or type the retailer’s response…" aria-label="Retailer response" autocomplete="off" disabled /><button type="button" id="sendTextBtn" class="btn btn-send" disabled aria-label="Send retailer response" title="Send response (Enter)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9L2 9 22 2ZM11 13l5-5"/></svg></button></div><div class="composer-hint"><span>12 languages. One continuous conversation.</span><span><kbd>↵</kbd> to send</span></div></div>
+    </section>
+
+    <aside class="pane pane-right" aria-label="Order review and call activity" id="orderPane" tabindex="-1">
+      <div class="pane-header order-heading"><div><p class="eyebrow">LIVE DRAFT</p><h2>Order draft</h2></div><span id="callStateBadge" class="state-pill">Ready</span></div>
+      <div class="card-block order-card"><div class="block-title-row"><h3>Items in this order</h3><span id="readbackBadge" class="verify-badge pending">No items</span></div><div id="cartTableWrap" class="cart-wrap"><div class="cart-empty"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><h4>No items in draft</h4><p>Requested items appear here with live stock and billing prices.</p></div></div><p id="orderStatusText" class="order-next-step" role="status" aria-live="polite">Select a retailer to begin.</p></div>
+      <div class="telemetry-panel"><div class="activity-label">TELEMETRY</div><div class="segmented-tabs" role="tablist" aria-label="Call activity"><button type="button" id="tabToolsBtn" class="seg-tab active" role="tab" aria-controls="panelTools" aria-selected="true">Activity <span id="toolCountBadge" class="tab-count">0</span></button><button type="button" id="tabOmsBtn" tabindex="-1" class="seg-tab" role="tab" aria-controls="panelOms" aria-selected="false">Records <span id="omsCountBadge" class="tab-count">0</span></button><button type="button" id="tabCostBtn" tabindex="-1" class="seg-tab" role="tab" aria-controls="panelCost" aria-selected="false">Cost <span id="costTotalBadge" class="tab-count">₹0.00</span></button></div>
+        <div id="panelTools" class="telemetry-body" role="tabpanel" aria-labelledby="tabToolsBtn"><div id="toolEventsFeed" class="tool-feed"><p class="muted-text">Stock checks, draft updates, and order decisions appear here.</p></div></div>
+        <div id="panelOms" class="telemetry-body hidden" role="tabpanel" aria-labelledby="tabOmsBtn"><div class="oms-actions-bar"><span class="muted-text">Order records</span><div class="btn-group-sm"><button type="button" id="copyJsonBtn" class="btn-link">Copy JSON</button><button type="button" id="downloadJsonBtn" class="btn-link">Download</button></div></div><pre id="omsJsonViewer" class="json-viewer">[]</pre></div>
+        <div id="panelCost" class="telemetry-body hidden" role="tabpanel" aria-labelledby="tabCostBtn"><div id="costPanelBody" class="cost-panel-body"><p class="muted-text">Usage and estimated costs appear when a call starts.</p></div></div>
+      </div>
+      <div class="provider-footer"><button type="button" id="providerBadge" class="provider-link" title="Configure conversation models">Brain: Loading…</button><button type="button" id="ttsBadge" class="provider-link" title="Configure voice and speaking speed">Voice: Loading…</button></div>
+    </aside>
+  </main>
+  <!-- REDESIGNED TABBED AI & VOICE SETTINGS MODAL -->
+  <div id="configModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card settings-modal">
+      <div class="modal-header">
+        <div>
+          <h3 id="settingsModalTitle" tabindex="-1">AI &amp; Voice Settings</h3>
+          <p class="modal-subtitle">Models, voice, and speech recognition. All in one place.</p>
+        </div>
+        <button type="button" id="closeConfigBtn" class="btn-icon-close" aria-label="Close settings">✕</button>
+      </div>
+
+      <!-- LIVE STACK SUMMARY STRIP -->
+      <div class="stack-summary-strip">
+        <div class="stack-stat">
+          <span class="stack-stat-label">Active Brain</span>
+          <strong id="cfgSummaryBrain">—</strong>
+        </div>
+        <div class="stack-stat">
+          <span class="stack-stat-label">Active Voice (TTS)</span>
+          <strong id="cfgSummaryTts">—</strong>
+        </div>
+        <div class="stack-stat">
+          <span class="stack-stat-label">Active Mic (STT)</span>
+          <strong id="cfgSummaryStt">—</strong>
+        </div>
+        <div class="stack-stat">
+          <span class="stack-stat-label">Credentials Ready</span>
+          <strong id="cfgSummaryKeys">—</strong>
+        </div>
+      </div>
+
+      <!-- SETTINGS TABS -->
+      <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+        <button type="button" id="settingsTabBrain" aria-controls="settingsPaneBrain" class="settings-tab active" role="tab" aria-selected="true">
+          Conversation
+        </button>
+        <button type="button" id="settingsTabVoice" aria-controls="settingsPaneVoice" tabindex="-1" class="settings-tab" role="tab" aria-selected="false">
+          Voice &amp; listening
+        </button>
+        <button type="button" id="settingsTabKeys" aria-controls="settingsPaneKeys" tabindex="-1" class="settings-tab" role="tab" aria-selected="false">
+          API credentials
+        </button>
+      </div>
+
+      <div class="modal-body-scroll">
+        <!-- TAB 1: AI BRAIN & ROUTING -->
+        <div id="settingsPaneBrain" role="tabpanel" aria-labelledby="settingsTabBrain" class="settings-pane">
+          <div class="setting-section">
+            <label class="setting-title" for="cfgProvider">Primary Conversation Brain (LLM)</label>
+            <p class="setting-help">Choose which model handles tool calls and regional replies. Configured alternatives automatically catch any upstream error.</p>
+            <select id="cfgProvider" class="select-lg">
+              <option value="sarvam">Sarvam 105B Conversations</option>
+              <option value="auto">Auto · configured providers</option>
+              <option value="gemini">Google Gemini (Hydrogen primary)</option>
+              <option value="groq">Groq · GPT-OSS 120B</option>
+              <option value="openrouter">OpenRouter (Project Round Models)</option>
+              <option value="ollama">Local Ollama</option>
+              <option value="deterministic">Deterministic · offline testing</option>
+            </select>
+            <div id="cfgProviderHint" class="info-callout"></div>
+          </div>
+
+          <div class="setting-grid-2">
+            <div class="setting-card model-config-card" data-providers="sarvam auto">
+              <label class="field-label" for="cfgSarvamModel">Sarvam Chat Model</label>
+              <select id="cfgSarvamModel">
+                <option value="sarvam-105b-conversations">sarvam-105b-conversations (Recommended)</option>
+                <option value="sarvam-105b">sarvam-105b (Standard)</option>
+              </select>
+              <span class="field-hint">Native support across 11 Indian scripts + code-mixing.</span>
+            </div>
+
+            <div class="setting-card model-config-card" data-providers="gemini auto">
+              <label class="field-label" for="cfgGeminiModel">Gemini Model</label>
+              <input id="cfgGeminiModel" type="text" value="gemini-4-hydrogen" />
+              <span class="field-hint">Used when Gemini is primary or fallback.</span>
+            </div>
+
+            <div class="setting-card model-config-card" data-providers="openrouter auto">
+              <label class="field-label" for="cfgOpenRouterModel">OpenRouter Model</label>
+              <select id="cfgOpenRouterModel"></select>
+              <span class="field-hint">Challenge-approved OpenRouter models.</span>
+            </div>
+
+            <div class="setting-card model-config-card" data-providers="ollama">
+              <label class="field-label" for="cfgOllamaUrl">Local Ollama Base URL</label>
+              <input id="cfgOllamaUrl" type="text" value="http://localhost:11434/v1" />
+              <span class="field-hint">Used only when Local Ollama mode is selected.</span>
+            </div>
+          </div>
+
+          <div class="fallback-chain-box">
+            <span class="field-label">Live Automatic Fallback Chain</span>
+            <p id="cfgFallbackChain" class="fallback-chain-text"></p>
+          </div>
+        </div>
+
+        <!-- TAB 2: VOICE (TTS) & SPEECH (STT) -->
+        <div id="settingsPaneVoice" role="tabpanel" aria-labelledby="settingsTabVoice" class="settings-pane hidden">
+          <div class="setting-section voice-engine-card" id="cfgF5ModelSettings"><div class="engine-card-heading"><div><p class="eyebrow">ACTIVE VOICE ENGINES</p><h4>AI4Bharat IndicF5 · Local GPU</h4></div><div class="engine-header-actions"><span id="cfgF5ReadyBadge" class="key-status missing" role="status">Checking</span><button id="cfgCheckF5Btn" class="btn btn-outline btn-sm" type="button">Check readiness</button></div></div><p class="setting-help">Eleven Indian languages use matching local reference voices. English uses your selected Indian-English voice.</p><p id="cfgF5Status" class="field-hint" role="status"></p></div>
+
+          <div id="cfgLocalVoiceCard" class="setting-card">
+            <h4 class="setting-title">Choose your speaker</h4>
+            <p class="setting-help">Choose a voice for each language.</p>
+            <div class="setting-grid-2">
+              <div>
+                <label class="field-label" for="cfgVoiceLanguage">Language</label>
+                <select id="cfgVoiceLanguage"></select>
+              </div>
+              <div>
+                <label class="field-label" for="cfgVoiceSpeaker">Speaker</label>
+                <select id="cfgVoiceSpeaker" aria-describedby="cfgVoiceHelp"></select>
+              </div>
+            </div>
+            <p id="cfgVoiceHelp" class="field-hint"></p>
+            <details id="cfgReferenceUpload" class="voice-upload">
+              <summary>Add an IndicF5 reference voice</summary>
+              <p class="setting-help">Use a clean recording in the language above, 5–8 seconds long, and its exact transcript. Use a voice you have permission to use.</p>
+              <label class="field-label" for="cfgReferenceName">Voice name</label>
+              <input id="cfgReferenceName" maxlength="60" placeholder="e.g. My Telugu voice" />
+              <label class="field-label" for="cfgReferenceAudio">Reference recording</label>
+              <input id="cfgReferenceAudio" type="file" accept="audio/*,.webm,.ogg,.wav,.mp3" />
+              <label class="field-label" for="cfgReferenceText">Exact words in this recording</label>
+              <textarea id="cfgReferenceText" rows="3" maxlength="1200" placeholder="Transcribe the reference audio exactly."></textarea>
+              <button id="cfgUploadReferenceBtn" type="button" class="btn btn-secondary">Add reference voice</button>
+              <p id="cfgReferenceFeedback" class="field-hint" role="status" aria-live="polite"></p>
+            </details>
+          </div>
+
+          <div class="setting-grid-2">
+            <div class="setting-card">
+              <div class="speed-header">
+                <label class="field-label" for="cfgSpeakingSpeed">Speaking Speed</label>
+                <output id="cfgSpeakingSpeedValue" class="speed-readout" for="cfgSpeakingSpeed">1.15×</output>
+              </div>
+              <input id="cfgSpeakingSpeed" type="range" min="0.5" max="2" step="0.05" value="1.15" />
+              <div class="speed-presets">
+                <button type="button" id="speedPreset095" class="preset-chip">0.95× Calm</button>
+                <button type="button" id="speedPreset115" class="preset-chip">1.15× Crisp</button>
+                <button type="button" id="speedPreset130" class="preset-chip">1.30× Fast</button>
+              </div>
+              <span class="field-hint">Applies to playback for the active voice.</span>
+            </div>
+
+            <div class="setting-card">
+              <label class="field-label" for="cfgSttProvider">Speech recognition (STT)</label>
+              <select id="cfgSttProvider">
+                <option value="sarvam">Sarvam Saaras v4 · Indian code-mix</option>
+                <option value="groq">Groq Whisper large-v3</option>
+                <option value="whisper">Local Faster-Whisper · offline</option>
+                <option value="regional">Google Regional Speech</option>
+                <option value="auto">Auto · configured speech providers</option>
+                <option value="browser">Browser WebSpeech (Chrome built-in)</option>
+              </select>
+              <span class="field-hint">Used for calls and voice interruptions.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: API KEYS & TOKENS -->
+        <div id="settingsPaneKeys" role="tabpanel" aria-labelledby="settingsTabKeys" class="settings-pane hidden">
+          <p class="setting-help" style="margin-bottom: 12px;">
+            Saved keys are never echoed back to the browser for security. Leave any saved field blank to keep your existing key unchanged.
+          </p>
+
+          <div class="keys-grid">
+            <div class="key-card">
+              <div class="key-card-head">
+                <div>
+                  <strong>Sarvam AI API Key</strong>
+                  <span class="key-role">Saaras speech recognition · 105B conversation model</span>
+                </div>
+                <span id="statusSarvamKey" class="key-status missing">Not set</span>
+              </div>
+              <div class="key-input-wrap">
+                <input id="cfgSarvamKey" type="password" aria-label="Sarvam API key" placeholder="sk_... (dashboard.sarvam.ai)" autocomplete="off" />
+                <button type="button" id="toggleSarvamKey" class="eye-btn" aria-label="Show Sarvam API key" aria-pressed="false">👁</button>
+              </div>
+            </div>
+
+            <div class="key-card">
+              <div class="key-card-head">
+                <div>
+                  <strong>Google Gemini API Key</strong>
+                  <span class="key-role">Hydrogen LLM &amp; optional Gemini Audio STT</span>
+                </div>
+                <span id="statusGeminiKey" class="key-status missing">Not set</span>
+              </div>
+              <div class="key-input-wrap">
+                <input id="cfgGeminiKey" type="password" aria-label="Gemini API key" placeholder="AIza... or AQ... (aistudio.google.com)" autocomplete="off" />
+                <button type="button" id="toggleGeminiKey" class="eye-btn" aria-label="Show Gemini API key" aria-pressed="false">👁</button>
+              </div>
+            </div>
+
+            <div class="key-card">
+              <div class="key-card-head">
+                <div>
+                  <strong>Groq API Key</strong>
+                  <span class="key-role">Free-tier GPT-OSS 120B LLM &amp; Whisper large-v3 STT</span>
+                </div>
+                <span id="statusGroqKey" class="key-status missing">Not set</span>
+              </div>
+              <div class="key-input-wrap">
+                <input id="cfgGroqKey" type="password" aria-label="Groq API key" placeholder="gsk_... (console.groq.com)" autocomplete="off" />
+                <button type="button" id="toggleGroqKey" class="eye-btn" aria-label="Show Groq API key" aria-pressed="false">👁</button>
+              </div>
+            </div>
+
+            <div class="key-card">
+              <div class="key-card-head">
+                <div>
+                  <strong>OpenRouter API Key</strong>
+                  <span class="key-role">Optional multi-model fallback (Claude / GPT / GLM)</span>
+                </div>
+                <span id="statusOpenRouterKey" class="key-status missing">Not set</span>
+              </div>
+              <div class="key-input-wrap">
+                <input id="cfgOpenRouterKey" type="password" aria-label="OpenRouter API key" placeholder="sk-or-... (openrouter.ai)" autocomplete="off" />
+                <button type="button" id="toggleOpenRouterKey" class="eye-btn" aria-label="Show OpenRouter API key" aria-pressed="false">👁</button>
+              </div>
+            </div>
+
+            <div class="key-card">
+              <div class="key-card-head">
+                <div>
+                  <strong>Hugging Face Token</strong>
+                  <span class="key-role">One-time auth for gated Local IndicF5 GPU weights</span>
+                </div>
+                <span id="statusHfToken" class="key-status missing">Not set</span>
+              </div>
+              <div class="key-input-wrap">
+                <input id="cfgHfToken" type="password" aria-label="Hugging Face token" placeholder="hf_... (huggingface.co/settings/tokens)" autocomplete="off" />
+                <button type="button" id="toggleHfToken" class="eye-btn" aria-label="Show Hugging Face token" aria-pressed="false">👁</button>
+              </div>
+            </div>
+
+
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <label class="persist-toggle">
+          <input id="cfgPersistChk" type="checkbox" />
+          <span>Remember settings on this device</span>
+        </label>
+        <div class="modal-footer-actions">
+          <span id="cfgSaveFeedback" class="save-feedback" role="status" aria-live="polite"></span>
+          <button type="button" id="cancelConfigBtn" class="btn btn-outline">Cancel</button>
+          <button type="button" id="saveConfigBtn" class="btn btn-primary">Save &amp; Apply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=46"></script>
+</body>
+</html>

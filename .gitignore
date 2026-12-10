@@ -1,0 +1,46 @@
+# Secrets and local editor/agent state
+.env
+.env.*
+!.env.example
+.aws/
+.codex/
+.agents/
+.idea/
+.vscode/
+
+# Python and installed runtime environments
+.venv*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Model weights, custom voices, generated speech and local business records
+assets/dhee_indic_f5/
+assets/f5_runtime_cache/
+assets/indicf5_prompts/custom/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+outputs/
+
+# Local backups, task notes and generated source archives
+marico_backup*
+*.tar.gz
+*.zip
+tasks/
+Marico_Candidate_Challenge*.docx
+Problem.txt
+
+# Keep obsolete draft deliverables out of the public submission.
+deliverables/*
+!deliverables/submission/
+deliverables/submission/source_manifest.json
+
+# Optional deck/browser development dependencies
+node_modules/
+npm-debug.log*
+
+# Local exported assistant conversations
+20??-??-??-??????-*.txt

@@ -1,0 +1,10 @@
+# Isolated Python 3.12 environment. AI4Bharat implementation used by this prototype.
+f5_tts @ git+https://github.com/AI4Bharat/IndicF5.git@13f7c4d627cc10111aea8fe9c0039462cacacdc7
+torch==2.11.0
+torchaudio==2.11.0
+transformers==4.49.0
+x_transformers==2.34.4
+vocos==0.1.0
+soundfile==0.14.0
+numpy==1.26.4
+python-dotenv>=1.0.1
